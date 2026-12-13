@@ -170,6 +170,44 @@ Unlike `tools/flash.sh`, the Windows tool rewrites the partition table, the boot
 every image, and erases all data. Leave its options at their defaults: the `.pac` asks it to
 preserve the calibration partitions. Keep your `backup/` folder regardless.
 
+### What you need on the Windows PC
+
+The download tool and its USB driver are Unisoc software. They are not part of this repository
+and are not redistributed here; they are usually obtained from the device vendor or from
+firmware sites, often repacked. The tester's copies were:
+
+| Package | Contents | Size | SHA-256 |
+|---|---|---|---|
+| `SPD_Driver_R4.24.2705.zip` | USB driver 4.24.27.145, dated 2024-07-01 | 8,929,184 bytes | `68395b1dd1e96c8458606a29e222ad4905e3ad22d1085ab6be42f867fba5db7c` |
+| `SPD_Research_Tool_R24.0.0003.zip` | ResearchDownload R24.0.0003 | 5,949,077 bytes | `90fcb038386aca2087b977b653684d88b10c068e2413bb62dcfe5c31878c55e2` |
+
+A zip from another source has a different checksum even when the programs inside are the same,
+so compare the files that matter:
+
+| File inside the zip | Size | SHA-256 |
+|---|---|---|
+| `ResearchDownload.exe` | 3,048,960 bytes | `3ec4de9a64660127bbb2c46d52649903bc26ada31edbc1a4b9607872a93c163f` |
+| `DriverSetup.exe` | 1,937,920 bytes | `542793889aadbdb3f2aa3f7abf897e0a0848a5b7af60ee15bc1a756a2bdadbbe` |
+| `Drivers/amd64/sprdvcom.sys` | 50,272 bytes | `fdf3ea4d0183d5d4415e93bc4ccf7319976abb37e3646027beef6fbbd775ef4d` |
+
+On Windows, `certutil -hashfile <file> SHA256` prints the checksum. The driver files are signed:
+their catalogs name the Microsoft Windows Hardware Compatibility Publisher, and Windows checks
+that when it installs them. `ResearchDownload.exe` and `DriverSetup.exe` carry no signature, so
+a checksum is the only way to tell one copy from another.
+
+### Steps
+
+1. Install the USB driver (`DriverSetup.exe` in the driver package).
+2. Start `ResearchDownload.exe` and load the `.pac`. The window title must show the package
+   title given below.
+3. Change no option and untick no file.
+4. Press start. The tool waits for the device.
+5. Put the tablet in download mode: from Android, `adb reboot autodloader`, which is how it was
+   always entered from Linux. With the tablet off, holding a volume key while plugging the cable
+   in should also work; that was not tried from Linux.
+6. Keep the cable connected until the tool shows `Passed`. The screen stays black meanwhile. The
+   first boot afterwards takes longer than usual.
+
 The tool shows the package title in its window as `<alias> : <product version>`. `build.py`
 writes its own (`PR3550_1280X800 : pr3550-min 1.0 S960-7731e-V2.0 Android 8.1` for the final
 stage) in place of the stock strings; the product name, which the tool matches against the
