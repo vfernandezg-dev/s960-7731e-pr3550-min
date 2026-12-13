@@ -25,6 +25,20 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 from ext4_edit import Image, edit_props  # noqa: E402
 
 STAGES = ["1", "2", "3a", "3b", "4", "5", "6", "7", "8", "9", "10"]
+# Title of the rebuilt .pac, shown by the vendor's download tool as "<alias> : <product version>".
+# The stock strings describe the unmodified firmware, so a rebuilt package gets its own.
+VERSION = "1.0"
+PAC_ALIAS = "PR3550_1280X800"
+
+
+def pac_product_version(stage):
+    what = VERSION if stage == STAGES[-1] else f"stage {stage}"
+    return f"pr3550-min {what} S960-7731e-V2.0 Android 8.1"
+
+
+def pac_file_name(stage):
+    what = VERSION if stage == STAGES[-1] else f"stage{stage}"
+    return f"pr3550-min-{what}-S960-7731e-V2.0.pac"
 PARTS = ("system", "vendor")
 RAW = {p: os.path.join(ROOT, "extracted", "raw", f"{p}.ext4.img") for p in PARTS}
 SPARSE = {p: os.path.join(ROOT, "extracted", "pac", f"{p}.img") for p in PARTS}
@@ -207,13 +221,13 @@ def patch_transitions(images, notes):
 
 # Internal project credits. Not shown on any screen: a text file inside /system plus the
 # ro.pr3550.* properties from config/props.txt (read them with `getprop ro.pr3550.author`).
-RELEASE = b"""PR3550 min 1.0
+RELEASE = b"""pr3550-min 1.0
 Minimal firmware for the S960-7731E-V2.0 tablet (Unisoc SC7731E, Android 8.1)
 
 Author:     vfernandezg
 Co-author:  Claude (Anthropic)
-Date:       2026-12-12
-Source:     https://github.com/vfernandezg-dev/pr3550-min
+Date:       2026-12-13
+Source:     https://github.com/vfernandezg-dev/s960-7731e-pr3550-min
 
 Base: S960-7731e-V2.0.pac (system DEXP VA110_T1_191010, vendor DIGMA Optima 1028 3G).
 Changes from the base:
@@ -340,16 +354,18 @@ def main():
                      f"   e2fsck clean; {info.split(': ', 1)[-1]}", ""]
         manifest += [f"   {n}" for n in notes[p]] + [""]
     if want_pac and changed:
-        pac = os.path.join(out, f"S960-7731e-V2.0-min{stage}.pac")
+        pac = os.path.join(out, pac_file_name(stage))
         over = [f"{p}.img={os.path.join(out, p + '.img')}" for p in sorted(changed)]
         if STAGES.index(stage) >= STAGES.index("6"):
             # the logo painted by the bootloader (logo partition): the same file tools/flash.sh logo writes.
             # The fastboot one (s8631e_1g_fast.bmp) is left as shipped: that partition was not tested on the tablet.
             over.append(f"s8631e_1g.bmp={os.path.join(ROOT, 'assets', 'brand', 'logo.bmp')}")
+        title = [f"--alias={PAC_ALIAS}", f"--product-version={pac_product_version(stage)}"]
         run([sys.executable, "-I", os.path.join(ROOT, "tools", "pac_build.py"), os.path.join(ROOT, "S960-7731e-V2.0.pac"),
-             os.path.join(ROOT, "extracted", "pac"), pac] + over)
+             os.path.join(ROOT, "extracted", "pac"), pac] + over + title)
         manifest += [f"== pac: {os.path.relpath(pac, ROOT)} ({os.path.getsize(pac)} bytes)",
-                     "   same as the original .pac except for: " + ", ".join(o.split("=", 1)[0] for o in over), ""]
+                     "   same as the original .pac except for: " + ", ".join(o.split("=", 1)[0] for o in over),
+                     f"   package title: {PAC_ALIAS} : {pac_product_version(stage)}", ""]
     text = "\n".join(manifest)
     with open(os.path.join(out, "MANIFEST.txt"), "w") as f:
         f.write(text)

@@ -66,7 +66,7 @@ The output goes to `out/<stage>/`:
 |---|---|
 | `system.img`, `vendor.img` | Flashable sparse images |
 | `MANIFEST.txt` | Every change in the stage, with its stage number and reason |
-| `S960-7731e-V2.0-min<stage>.pac` | With `--pac`: the stock `.pac` with `system`, `vendor` and, from stage 6, the boot logo replaced |
+| `pr3550-min-<version>-S960-7731e-V2.0.pac` | With `--pac`: the stock `.pac` with `system`, `vendor` and, from stage 6, the boot logo replaced, and with its own package title. For a stage other than the last one, `<version>` is `stage<N>` |
 
 Two builds of the same stage are not byte-identical, because `debugfs` stamps the current time on
 the inodes it touches. The content is the same.
@@ -154,18 +154,38 @@ Any earlier stage you have built can be written the same way (`tools/flash.sh wr
   cable while holding a volume key. This manual way into download mode was never tested on the
   test unit.
 
-## 6. Flash the rebuilt `.pac` (untested)
+## 6. Flash the rebuilt `.pac`
 
-`out/10/S960-7731e-V2.0-min10.pac` is the stock `.pac` with three files replaced. It was checked
-on the PC only: the builder reproduces the stock `.pac` byte for byte when nothing is replaced,
-and the rebuilt file unpacks again with the expected sizes and checksums.
+`out/10/pr3550-min-1.0-S960-7731e-V2.0.pac` is the stock `.pac` with three files replaced. On
+the PC, the builder reproduces the stock `.pac` byte for byte when nothing is replaced, and the
+rebuilt file unpacks again with the expected sizes and checksums.
 
-Installing it with the vendor's Windows tool (ResearchDownload or UpgradeDownload) has not been
-tried. Unlike `tools/flash.sh`, that tool rewrites the partition table, the bootloaders and every
-image, and erases all data. Leave its options at their defaults: the `.pac` asks it to preserve
-the calibration partitions. Keep your `backup/` folder regardless.
+A stage 10 `.pac` was installed once on the test unit with the vendor's Windows tool
+(ResearchDownload R24.0.0003, default options): the tool finished with `Passed` after 184 s, its
+last step being `Persist`, and the tablet was in use afterwards. The tablet's partitions were
+not read back from Linux after that install, so two things are unconfirmed: that the `persist`
+partition now exists, and that the calibration data came through unchanged.
 
-Before trying it, check from Linux that the tablet already holds the same low-level firmware
+Unlike `tools/flash.sh`, the Windows tool rewrites the partition table, the bootloaders and
+every image, and erases all data. Leave its options at their defaults: the `.pac` asks it to
+preserve the calibration partitions. Keep your `backup/` folder regardless.
+
+The tool shows the package title in its window as `<alias> : <product version>`. `build.py`
+writes its own (`PR3550_1280X800 : pr3550-min 1.0 S960-7731e-V2.0 Android 8.1` for the final
+stage) in place of the stock strings; the product name, which the tool matches against the
+configuration inside the `.pac`, is left alone.
+
+The package installed in the test above was built from an earlier commit. It still carried the
+stock title, and its credits file (`/system/etc/pr3550-release.txt`) had other wording and the
+previous repository address. A package built from the current code has not been loaded in the
+tool. The title changes only those two header strings and the header checksum.
+
+Two builds of the same stage are not bit-identical: the filesystem timestamps change on every
+run (the superblock write time, the times of the files the build adds and the deletion times of
+the ones it removes). Compared block by block, nothing else differed between two builds of the
+same code.
+
+Before installing, check from Linux that the tablet already holds the same low-level firmware
 the `.pac` would write. Both commands only read:
 
 ```sh
@@ -177,9 +197,14 @@ On the test unit all twelve were byte-identical, as were `boot`, `recovery` and 
 of them differs on yours, the tablet was not built from this firmware and the `.pac` should not
 be installed on it.
 
-On the test unit the partition table has no `persist` partition, which the `.pac` defines in the
+On the test unit the partition table had no `persist` partition, which the `.pac` defines in the
 middle of the table. If the vendor tool repartitions, every partition after it moves; the `.pac`
 contains an image for each of them.
+
+After a Windows install `tools/flash.sh` no longer knows what the tablet holds. Delete
+`work/device_state` (or run `tools/flash.sh verify <stage>`, which reads both partitions back and
+records the result) before the next `write`, so that it does not compute a delta against a stale
+base.
 
 ## 7. Checking the result
 

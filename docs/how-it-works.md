@@ -25,7 +25,10 @@ partition tail copied from the stock image.
 
 `tools/pac_build.py` rebuilds the `.pac` container (format `BP_R1.0.0`): it replaces files,
 fixes sizes and offsets and recomputes the two CRC16 values. With nothing replaced it reproduces
-the stock file byte for byte, which is how the format handling was validated.
+the stock file byte for byte, which is how the format handling was validated. It can also
+replace the two header strings the vendor's download tool shows as the package title (alias and
+product version); `build.py` uses that so a rebuilt package does not present itself as the stock
+one.
 
 ## Flashing only what changed
 
@@ -99,9 +102,10 @@ reproduces them from the upstream file.
   and are byte-identical to the files in the `.pac`, as are `boot`, `recovery` and `vbmeta`.
 - **Mixed firmware.** `system` identifies as DEXP VA110 and `vendor` as DIGMA Optima 1028 3G.
   `recovery` carries a device tree for a different board variant than `boot`; it still boots.
-- **No `persist` partition.** The `.pac` defines 32 partitions and the tablet has 31. Android
-  stores the OEM-unlock switch and factory-reset protection there, so neither works on the
-  stock firmware of this unit.
+- **No `persist` partition.** The `.pac` defines 32 partitions and the tablet had 31. Android
+  stores the OEM-unlock switch and factory-reset protection there, so neither worked on this
+  unit as delivered. Installing the full `.pac` with the vendor's Windows tool is expected to
+  create it; after the one install done so far this was not checked on the device.
 - **Unstable adb link.** With Android running, the adb connection drops in bursts. The cause was
   not found. Download mode showed no errors. `tools/adbr.sh` and `tools/measure.sh` retry.
 - **Chrome is the WebView engine**, which is why it stays.

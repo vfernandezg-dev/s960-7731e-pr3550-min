@@ -2,10 +2,15 @@
 """Rebuilds a Spreadtrum/Unisoc .pac (BP_R1.0.0), replacing some of its images.
 
 Usage: pac_build.py <original_pac> <dir_with_extracted_images> <output.pac> [NAME=path ...]
+                    [--alias=TEXT] [--product-version=TEXT]
        NAME is the file name inside the pac (e.g. system.img=out/02/system.img).
+       --alias and --product-version replace the two header strings the vendor's download tool
+       shows as the package title ("<alias> : <product version>"). The product name, which the
+       tool matches against the XML configuration inside the pac, is never changed.
 
-Copies the header and the entries of the original and only changes sizes, offsets and the two
-CRC16s. With no replacements it produces a file that is byte-for-byte identical to the original.
+Copies the header and the entries of the original and only changes sizes, offsets, the two
+CRC16s and, when asked, the title strings. With no replacements and no title options it
+produces a file that is byte-for-byte identical to the original.
 """
 import os
 import struct
@@ -14,6 +19,8 @@ import sys
 
 HDR, ENTRY = 2124, 2580
 OFF_SIZE_HI, OFF_OFFS_HI, OFF_SIZE_LO, OFF_OFFS_LO = 1532, 1536, 1540, 1552
+# header strings that can be replaced: option -> (offset, field size in bytes); UTF-16LE, NUL-padded
+TITLE_FIELDS = {"--product-version": (564, 512), "--alias": (1104, 200)}
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -39,11 +46,26 @@ def crc16_bytes(data):
     return crc
 
 
+def put_wstr(hdr, opt, text):
+    off, size = TITLE_FIELDS[opt]
+    if not text or any(not 0x20 <= ord(c) <= 0x7E for c in text):
+        sys.exit(f"{opt}: use printable ASCII only, and not an empty string")
+    if len(text) > size // 2 - 1:
+        sys.exit(f"{opt}: at most {size // 2 - 1} characters")
+    raw = text.encode("utf-16-le")
+    hdr[off:off + size] = raw + bytes(size - len(raw))
+
+
 def main():
     src, imgdir, dst = sys.argv[1:4]
-    over = dict(a.split("=", 1) for a in sys.argv[4:])
+    opts = dict(a.split("=", 1) for a in sys.argv[4:] if a.startswith("--"))
+    over = dict(a.split("=", 1) for a in sys.argv[4:] if not a.startswith("--"))
+    if set(opts) - set(TITLE_FIELDS):
+        sys.exit(f"unknown options: {sorted(set(opts) - set(TITLE_FIELDS))}")
     with open(src, "rb") as f:
         hdr = bytearray(f.read(HDR))
+        for opt, text in opts.items():
+            put_wstr(hdr, opt, text)
         count, table_off = struct.unpack_from("<iI", hdr, 48 + 4 + 512 + 512)
         f.seek(table_off)
         entries = [bytearray(f.read(ENTRY)) for _ in range(count)]
@@ -90,6 +112,7 @@ def main():
     with open(dst, "r+b") as out:
         out.write(hdr)
     print(f"{dst}: {pos} bytes, crc1={crc1:#06x} crc2={crc2:#06x}")
+    print(f"  title: {wstr(hdr[1104:1304])} : {wstr(hdr[564:1076])}")
 
 
 if __name__ == "__main__":

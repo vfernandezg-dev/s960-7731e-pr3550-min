@@ -1,4 +1,4 @@
-# pr3550-min
+# pr3550-min: minimal Android 8.1 firmware for the S960-7731E-V2.0 tablet
 
 Tools and configuration that turn the stock Android 8.1 firmware of the **S960-7731E-V2.0**
 tablet board (Unisoc SC7731E, sold as the TRILCE PR3550) into a lean, dark-themed system with a
@@ -64,22 +64,22 @@ On a Linux machine with `python3`, `e2fsprogs` (`debugfs`, `e2fsck`, `dumpe2fs`)
 `git`, `curl`, the libusb-1.0 development headers and `adb`:
 
 ```sh
-git clone https://github.com/vfernandezg-dev/pr3550-min.git
-cd pr3550-min
+git clone https://github.com/vfernandezg-dev/s960-7731e-pr3550-min.git
+cd s960-7731e-pr3550-min
 tools/prepare.sh /path/to/S960-7731e-V2.0.pac   # verify and unpack the stock firmware
 tools/fetch_third_party.sh                      # Lawnchair APK and the spd_dump flashing tool
 python3 -I build.py 10 --pac                    # build the final stage and its .pac
 ```
 
 The result is in `out/10/`: `system.img`, `vendor.img`, `MANIFEST.txt` (every change, with its
-reason) and `S960-7731e-V2.0-min10.pac`.
+reason) and `pr3550-min-1.0-S960-7731e-V2.0.pac`.
 
 There are two ways to install it:
 
-- **From Linux with `tools/flash.sh`** (the tested route). It writes only `system`, `vendor` and
-  `logo`, only the blocks that differ, and reads back everything it wrote.
+- **From Linux with `tools/flash.sh`** (the route used for every stage). It writes only
+  `system`, `vendor` and `logo`, only the blocks that differ, and reads back everything it wrote.
 - **With the rebuilt `.pac`** and the vendor's Windows tool (ResearchDownload / UpgradeDownload).
-  This has **not been tested**. It rewrites every partition and erases all data.
+  Done once on the test unit. It rewrites every partition and erases all data.
 
 Both are described step by step in [docs/building-and-flashing.md](docs/building-and-flashing.md).
 Read it before connecting the tablet.
@@ -120,10 +120,18 @@ Tested on the device, stage by stage:
   the files in the `.pac` (`tools/flash.sh compare`): all identical.
 - A factory reset on stage 8: setup wizard in Spanish, `es-PE`, Lima time, night mode, Lawnchair
   as the default home with its permission already granted.
+- Installing a rebuilt stage 10 `.pac` with the vendor's Windows tool (ResearchDownload
+  R24.0.0003): the tool finished with `Passed` after 184 s and the tablet was in use afterwards.
+  That package was built from an earlier commit; see the last item below.
 
 Not tested:
 
-- Installing a rebuilt `.pac` with the vendor's Windows tool.
+- The state of the tablet after that Windows install was not read back from Linux: whether the
+  tool created the `persist` partition and kept the calibration data is unconfirmed.
+- A `.pac` built from the current code in the Windows tool. The one installed differs from it
+  in three things: it carried the stock package title (two header strings and the header
+  checksum), its credits file had other wording and the previous repository address, and its
+  filesystem timestamps, which change on every build.
 - A full-image write with `tools/flash.sh`. Every write so far was a block delta.
 - A factory reset on stages 9 and 10. They were flashed over the reset stage 8.
 - A GPS position fix and Bluetooth pairing. Both services start; neither was exercised.
