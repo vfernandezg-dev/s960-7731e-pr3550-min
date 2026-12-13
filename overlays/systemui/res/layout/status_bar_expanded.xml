@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Placeholder: tools/build_overlays.sh replaces this file, once it is inside the APK, with
+     overlays/systemui/prebuilt-layout/<name>.xml, which is the compiled SystemUI layout with
+     the com.android.keyguard.CarrierTextLayout view replaced by a LinearLayout. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" />

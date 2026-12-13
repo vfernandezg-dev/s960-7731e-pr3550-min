@@ -1,0 +1,3 @@
+# Lets the logged-in user talk to a Spreadtrum/Unisoc device in download mode without root.
+# Install:  sudo cp tools/80-spreadtrum.rules /etc/udev/rules.d/ && sudo udevadm control --reload
+SUBSYSTEM=="usb", ATTR{idVendor}=="1782", ATTR{idProduct}=="4d00", MODE="0666", TAG+="uaccess"

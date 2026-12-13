@@ -1,0 +1,48 @@
+# Properties that are changed or added.
+# Format:  <stage> <partition> <file> <key>=<value>   # reason
+# If a key appears in several stages, the highest stage being built wins.
+# ro.build.fingerprint and brand/model are never touched: Play certification depends on them.
+
+# --- Stage 1: proof of concept, the only change ---
+1 system /build.prop ro.build.display.id=VA110_T1_191010-min1     # shown in Settings > About > Build number
+
+# --- Stage 2 ---
+2 system /build.prop ro.build.display.id=VA110_T1_191010-min2
+2 system /build.prop ro.product.locale=es-PE                      # was ru-RU
+2 system /build.prop persist.sys.timezone=America/Lima            # was Europe/Moscow
+
+# --- Stage 3a ---
+3a system /build.prop ro.build.display.id=VA110_T1_191010-min3a
+
+# --- Stage 3b: telephony removed ---
+3b system /build.prop ro.build.display.id=VA110_T1_191010-min3b
+3b system /build.prop ro.radio.noril=true                         # standard AOSP setting for Wi-Fi-only tablets: no mobile network, RIL inactive, no SIM icons
+
+# --- Stage 4: normal (non-Go) profile. The tablet has 2 GB of RAM ---
+4 system /build.prop ro.build.display.id=VA110_T1_191010-min4
+4 vendor /build.prop ro.config.low_ram=false                      # was true (inherited from 1 GB tablets)
+
+# --- Stage 5: interface. Real screen density (10.1" at 1280x800 is about 149 dpi) ---
+# ro.sf.lcd_width / ro.sf.lcd_height are left alone: SurfaceFlinger does not use them on this
+# tablet (it reports 298.8 x 268.7 dpi, derived from the 68x121 mm the panel declares in the kernel).
+5 system /build.prop ro.build.display.id=VA110_T1_191010-min5
+5 vendor /build.prop ro.sf.lcd_density=160                        # was 213 (a 7" tablet value); with 160 Android uses its 10" tablet layouts
+
+# --- Stage 6: launcher, theme and boot animation (new files: see PATCHES["6"] in build.py) ---
+6 system /build.prop ro.build.display.id=VA110_T1_191010-min6
+
+# --- Stage 7: dark mode (new files: see PATCHES["7"] in build.py) and a single launcher ---
+7 system /build.prop ro.build.display.id=VA110_T1_191010-min7
+7 vendor /build.prop ro.sys.pwctl.ultrasaving=0                   # was 1. No "ultra saving" mode: PowerController rejects it and Settings stops offering it. That mode swapped the launcher (see remove.txt); normal battery saver is unaffected
+
+# --- Stage 8: the launcher behaves as a factory launcher (new files: see PATCHES["8"] in build.py) ---
+8 system /build.prop ro.build.display.id=VA110_T1_191010-min8
+
+# --- Stage 9: default transition speed (see PATCHES["9"] in build.py) ---
+9 system /build.prop ro.build.display.id=VA110_T1_191010-min9
+
+# --- Stage 10: release 1.0, internal project credits (see AUTHORS); nothing is shown on screen ---
+10 system /build.prop ro.build.display.id=VA110_T1_191010-min10
+10 system /build.prop ro.pr3550.version=1.0
+10 system /build.prop ro.pr3550.author=vfernandezg
+10 system /build.prop ro.pr3550.coauthor=Claude (Anthropic)

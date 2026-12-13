@@ -1,0 +1,25 @@
+# Settings layouts with a fixed color meant for a light background. tools/build_overlays.sh takes
+# each one, already compiled, out of Settings.apk, applies the rules with tools/axml_patch.py and
+# puts it in the overlay as layout-night: it only replaces the original when night mode is active.
+#
+#   <layout> <rule> [<rule> ...]        rule = attribute:type:data=type:data:times
+#
+# framework ids:  @android:color/white 0106000b   @android:color/black 0106000c
+#                 ?android:attr/colorBackground 01010031   ?android:attr/textColorPrimary 01010036
+
+# suggestions on the main screen: fixed white background with theme text (white on white in dark mode)
+suggestion_tile                   background:ref:0106000b=attr:01010031:1
+# suggestion_tile_remote_container is NOT touched: its content is drawn by another app (e.g. "Finish
+# setting up your device") with fixed dark text; in stage 7 it became unreadable on a dark background.
+
+# Spreadtrum app manager: fixed light gray header with theme text
+sprd_manage_applications_apps     background:color:ffe1e1e1=color:ff424242:1
+
+# "reset" lists when an administrator disallows it: fixed white background
+master_clear_disallowed_screen    background:ref:0106000b=attr:01010031:1 cacheColorHint:ref:0106000b=attr:01010031:1
+network_reset_disallowed_screen   background:ref:0106000b=attr:01010031:1 cacheColorHint:ref:0106000b=attr:01010031:1
+
+# dialogs with fixed black text
+bluetooth_rename_title            textColor:ref:0106000c=attr:01010036:1
+settings_color_picker_item        textColor:ref:0106000c=attr:01010036:1
+smart_wake                        textColor:ref:0106000c=attr:01010036:1

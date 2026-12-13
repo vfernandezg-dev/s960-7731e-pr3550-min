@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The framework's "Settings" theme family in night mode.
+
+     In the stock firmware they all inherit from light themes. Here, only when night mode is active,
+     they inherit from their dark equivalents instead: the same mapping Android 10 uses in its
+     values-night (and this very framework in values-watch). This darkens Settings (its base theme,
+     Theme.SettingsBase, inherits from Theme.DeviceDefault.Settings) and the settings-style screens
+     of other system apps (Bluetooth, app permissions, storage, keyboard).
+
+     Theme.DeviceDefault.Light and its dialogs are not touched, since they are the public themes used
+     by third-party apps: an app that sets dark text on that theme would become unreadable. -->
+<resources>
+    <style name="Theme.DeviceDefault.Settings" parent="@android:style/Theme.DeviceDefault">
+        <!-- main switch bar (Wi-Fi, Bluetooth...): one shade above the background -->
+        <item name="android:colorSecondary">@*android:color/material_grey_800</item>
+    </style>
+    <style name="Theme.DeviceDefault.Settings.Dialog" parent="@android:style/Theme.DeviceDefault.Dialog"/>
+    <style name="Theme.DeviceDefault.Settings.Dialog.Alert" parent="@android:style/Theme.DeviceDefault.Dialog.Alert"/>
+    <style name="Theme.DeviceDefault.Settings.Dialog.NoActionBar" parent="@android:style/Theme.DeviceDefault.Dialog.NoActionBar"/>
+    <style name="Theme.DeviceDefault.Settings.DialogWhenLarge" parent="@android:style/Theme.DeviceDefault.DialogWhenLarge"/>
+</resources>

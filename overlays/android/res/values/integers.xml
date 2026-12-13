@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- System night mode enabled out of the box (1 = no, 2 = yes). Android 8.1 has no switch for it
+         in Settings; it is changed with "adb shell cmd uimode night no|yes". Apps that have a day and
+         a night theme (Play Store among them) and this project's values-night overlays follow it. -->
+    <integer name="config_defaultNightMode">2</integer>
+</resources>

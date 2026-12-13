@@ -1,0 +1,82 @@
+# Paths deleted from the images.
+# Format:  <stage> <partition> <path>   # reason
+# Stages in order: 1, 2, 3a, 3b, 4, 5, 6, 7, 8, 9, 10. Building stage N applies all earlier ones.
+#
+# Note: apps the user already updated from Play Store (YouTube, Maps Go, etc.) have a copy
+# in /data; when the /system copy is removed they stay installed as normal apps and can be
+# uninstalled from Settings.
+
+# --- Stage 2: Google apps that can be reinstalled on demand from Play Store ---
+2 system /app/YouTube                      # 46 MB
+2 system /app/GMailGo                      # 25 MB
+2 system /app/MapsGo
+2 system /app/NavGo                        # 27 MB
+2 system /app/Music2                       # 34 MB, Google Play Music (discontinued service)
+2 system /app/CalendarGoogle               # 30 MB
+2 system /app/GoogleTTS                    # 25 MB, text-to-speech
+2 system /app/talkback                     # 15 MB, screen reader
+2 system /priv-app/AssistantGo
+2 system /priv-app/GoogleSearchGo          # 15 MB
+2 system /priv-app/FilesGo                 # 21 MB; DocumentsUI remains as the file manager
+2 system /priv-app/GoogleSpeechServices    # 18 MB
+2 system /priv-app/GoogleFeedback
+
+# --- Stage 2: preloaded apps, factory tools and third-party updaters ---
+2 system /preloadapp/Yandex_Browser_Go
+2 system /preloadapp/Yandex_Search_Go
+2 system /app/IncarTools                   # com.lxj.incartools, factory tool running with the system uid
+2 system /app/IncarPcbTest                 # com.guanhong.guanhongpcb, board test running with the system uid
+2 system /priv-app/DFCT2_v2.21_Nolauncher  # club.dexp.dmfct2, privileged DEXP app without an icon
+2 system /app/FotaUpdate                   # com.adups.fota, Adups updater
+2 system /app/UpdateProvider               # com.adups.fota.sysoper, always-running Adups component
+2 system /app/SystemUpdate                 # com.sprd.systemupdate
+2 system /priv-app/AntitheftPlugin
+2 vendor /app/EngineerMode                 # Spreadtrum engineering mode
+2 vendor /app/ValidationTools              # factory tests
+2 vendor /app/SGPS                         # GPS test tool
+
+# --- Stage 2: unused extras ---
+2 system /app/DreamFMRadio                 # FM radio
+2 system /app/DreamSoundRecorder
+2 system /app/BasicDreams                  # screensavers
+2 system /app/EasterEgg
+2 system /app/WallpaperPicker              # 20 MB of wallpapers; a wallpaper can still be set from the gallery
+2 system /app/BookmarkProvider
+2 system /app/PartnerBookmarksProvider     # preloaded bookmarks
+2 system /app/BuiltInPrintService
+2 system /app/GooglePrintRecommendationService
+2 system /tts/lang_pico                    # Pico TTS voices, with no engine left to use them
+
+# --- Stage 2b: regionalisation ---
+2 system /etc/permissions/services.ru.google.xml   # com.google.android.feature.RU (search engine choice screen for Russia)
+
+# --- Stage 3b: telephony (design decision: telephony is removed, cameras are kept) ---
+# Only things that leave a resident process, an icon or a plugin without a host are removed.
+# These are KEPT on purpose, because the framework or TeleService reference them and they live
+# inside the phone process at no cost of their own: CallSettings, CallFireWall, UplmnSettings,
+# SprdStk, FdnService, MmsFolderView, SmilPlayer, radio_interactor_service. SprdContacts stays
+# too (WhatsApp needs a contacts app for "New contact").
+3b system /priv-app/SprdDialerGo                 # dialer
+3b system /app/MessagesGo                        # Google SMS app (70 MB)
+3b system /priv-app/CarrierServices              # Google IMS/RCS, only used by Messages
+3b system /priv-app/csvt                         # video calls over the mobile network
+3b system /app/SimLockSupport                    # SIM lock
+3b system /app/ApnSettingsPlugin                 # APN plugin
+3b system /app/RingBackTonePlugin                # call plugins
+3b system /app/FlipToMute
+3b system /app/PickUpToAnswerIncomingCall
+3b system /app/FadeDownRingtoneToVibrate
+3b system /app/MaxRingingVolumeAndVibrate
+3b system /app/SpeakerToHeadset
+3b system /app/ShakePhoneToStartRecording
+3b system /app/ContactsEFDisplayAddon            # SIM contacts
+3b system /app/ContactsBlackListAddon            # call blacklist inside Contacts
+3b vendor /app/ModemNotifier                     # modem failure notices; always-resident process (4.9 MB)
+3b vendor /etc/init/sprdrild.rc                  # RIL service definition: without it modemd cannot start the RIL and the radio never powers on
+3b vendor /etc/permissions/android.hardware.telephony.gsm.xml   # the tablet declares itself Wi-Fi only
+
+# --- Stage 6: interface. Lawnchair becomes the system launcher (added by build.py) ---
+6 system /priv-app/Launcher3Go                   # Android Go launcher; replaced by Lawnchair 1.2 in /system/priv-app
+
+# --- Stage 7: a single launcher ---
+7 system /priv-app/PowerSaveModeLauncher         # second, hidden launcher: the home screen of Spreadtrum's "ultra saving" mode, which disables the normal launcher and enables this one. Removed together with that mode (ro.sys.pwctl.ultrasaving=0 in props.txt)

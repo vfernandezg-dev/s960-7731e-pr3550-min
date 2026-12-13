@@ -1,0 +1,100 @@
+diff --git a/spd_dump.c b/spd_dump.c
+index f8ba370..5e5a202 100644
+--- a/spd_dump.c
++++ b/spd_dump.c
+@@ -1003,7 +1003,7 @@ static void erase_partition(spdio_t *io, const char *name) {
+ static void load_partition(spdio_t *io, const char *name,
+ 		const char *fn, unsigned step) {
+ 	uint64_t offset, len, n64;
+-	unsigned mode64, n; int ret;
++	unsigned mode64, n, blocks = 0; int ret;
+ 	FILE *fi;
+ 
+ 	fi = fopen(fn, "rb");
+@@ -1017,7 +1017,13 @@ static void load_partition(spdio_t *io, const char *name,
+ 	mode64 = len >> 32;
+ 	check_confirm("write partition");
+ 	select_partition(io, name, len, mode64, BSL_CMD_START_DATA);
+-	send_and_check(io);
++	/* local fix: START_DATA may erase the partition first; allow it time */
++	send_msg(io);
++	ret = recv_msg_timeout(io, 180000);
++	if (!ret) ERR_EXIT("timeout reached at the start of the write of %s\n", name);
++	ret = recv_type(io);
++	if (ret != BSL_REP_ACK)
++		ERR_EXIT("unexpected response (0x%04x) at the start of the write of %s\n", ret, name);
+ 
+ 	for (offset = 0; (n64 = len - offset); offset += n) {
+ 		n = n64 > step ? step : n64;
+@@ -1025,18 +1031,31 @@ static void load_partition(spdio_t *io, const char *name,
+ 			ERR_EXIT("fread(load) failed\n");
+ 		encode_msg(io, BSL_CMD_MIDST_DATA, io->temp_buf, n);
+ 		send_msg(io);
+-		recv_msg_timeout(io, 15000);
+-		if (!ret) ERR_EXIT("timeout reached\n");
+-		if ((ret = recv_type(io)) != BSL_REP_ACK) {
+-			DBG_LOG("unexpected response (0x%04x)\n", ret);
+-			break;
++		/* local fix: the result was not assigned, so "ret" was read
++		 * uninitialized on the first block and stale afterwards */
++		ret = recv_msg_timeout(io, 60000);
++		if (!ret) ERR_EXIT("timeout reached (write of %s stopped at 0x%llx of 0x%llx)\n",
++				name, (long long)offset, (long long)len);
++		if ((ret = recv_type(io)) != BSL_REP_ACK)
++			ERR_EXIT("unexpected response (0x%04x), write of %s stopped at 0x%llx of 0x%llx\n",
++					ret, name, (long long)offset, (long long)len);
++		if (!(++blocks & 0xfff)) {
++			DBG_LOG("\r%s: %llu / %llu MiB", name,
++					(unsigned long long)(offset >> 20), (unsigned long long)(len >> 20));
+ 		}
+ 	}
+-	DBG_LOG("load_partition: %s, target: 0x%llx, written: 0x%llx\n",
++	DBG_LOG("\rload_partition: %s, target: 0x%llx, written: 0x%llx\n",
+ 			name, (long long)len, (long long)offset);
+ 	fclose(fi);
+ 	encode_msg(io, BSL_CMD_END_DATA, NULL, 0);
+-	send_and_check(io);
++	/* local fix: END_DATA flushes and may verify; allow it time */
++	send_msg(io);
++	ret = recv_msg_timeout(io, 180000);
++	if (!ret) ERR_EXIT("timeout reached waiting for the end of the write of %s\n", name);
++	ret = recv_type(io);
++	if (ret != BSL_REP_ACK)
++		ERR_EXIT("unexpected response (0x%04x) at the end of the write of %s\n", ret, name);
++	DBG_LOG("%s: write confirmed by the device\n", name);
+ }
+ 
+ static int64_t find_partition_size(spdio_t *io, const char *name) {
+@@ -1192,6 +1211,7 @@ int main(int argc, char **argv) {
+ 	int wait = 300 * REOPEN_FREQ;
+ 	const char *tty = "/dev/ttyUSB0";
+ 	int verbose = 0, fdl_loaded = 0;
++	int strict_read = 0; /* local: make a short read fatal */
+ 	uint32_t chip_id = 0;
+ 	uint32_t fw_addr = ~0u, ram_addr = ~0u;
+ 	int keep_charge = 0, end_data = 1, blk_size = 0;
+@@ -1447,10 +1467,22 @@ int main(int argc, char **argv) {
+ 			fn = argv[5];
+ 			if (offset + size < offset)
+ 				ERR_EXIT("64-bit limit reached\n");
+-			dump_partition(io, name, offset, size, fn,
+-					blk_size ? blk_size : 4096);
++			{
++				/* local: with "strict_read 1" a read that stops short ends
++				 * the session, so that no later command (a write) runs */
++				uint64_t end = dump_partition(io, name, offset, size, fn,
++						blk_size ? blk_size : 4096);
++				if (strict_read && end != offset + size)
++					ERR_EXIT("read of %s stopped at 0x%llx of 0x%llx\n", name,
++							(long long)(end - offset), (long long)size);
++			}
+ 			argc -= 5; argv += 5;
+ 
++		} else if (!strcmp(argv[1], "strict_read")) {
++			if (argc <= 2) ERR_EXIT("bad command\n");
++			strict_read = atoi(argv[2]);
++			argc -= 2; argv += 2;
++
+ 		} else if (!strcmp(argv[1], "partition_list")) {
+ 			if (argc <= 2) ERR_EXIT("bad command\n");
+ 			partition_list(io, argv[2], 10);

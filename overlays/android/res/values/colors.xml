@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- System accent color (switches, links, buttons, active tiles).
+     The stock value is the AOSP teal (material_deep_teal). Here, the amber of the emblem. -->
+<resources>
+    <!-- on light backgrounds (Settings, dialogs): dark orange, 4.8:1 contrast on white -->
+    <color name="accent_device_default_light">#ffcf4010</color>
+    <!-- on dark backgrounds (quick settings, volume): light amber -->
+    <color name="accent_device_default_dark">#ffffc22e</color>
+    <color name="accent_device_default_700">#ffb3360d</color>
+    <color name="accent_device_default_50">#fffff3e0</color>
+</resources>

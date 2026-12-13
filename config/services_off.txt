@@ -1,0 +1,15 @@
+# Init services that no longer start on their own: "disabled" is added to their definition.
+# Format:  <stage> <partition> <rc_file> <service>   # reason
+# The binary stays in place; no "critical" service is touched.
+
+# --- Stage 3a: debug logging and factory tests ---
+3a system /etc/init/engpc.rc engpcclientlte                # engineering channel over USB for PC tools
+3a system /etc/init/log_service.rc log_service             # ylog helper
+3a vendor /etc/init/slogmodem.rc slogmodem                 # modem logging
+3a vendor /etc/init/vendor.sprd.hardware.log@1.0-service.rc vendor.sprd.hardware.log@1.0-service   # logging HAL; its only client is log_service
+3a system /etc/init/phasecheckserver.rc phasecheckserver   # factory station marks; only used by EngineerMode and ValidationTools
+
+# --- Stage 3b: telephony ---
+3b vendor /etc/init/ext_data.rc ext_data                   # mobile data helper
+# modemd, modem_control, cp_diskserver and refnotify are left alone: the bootloader starts the
+# modem anyway, these watch over it, and the audio HAL connects to modemd.

@@ -1,0 +1,10 @@
+PR3550 min - minimal firmware for the S960-7731E-V2.0 tablet (Unisoc SC7731E, Android 8.1)
+
+Author:     vfernandezg
+Co-author:  Claude (Anthropic)
+
+The same credits are written into the firmware itself, where no screen shows them:
+  /system/etc/pr3550-release.txt
+  ro.pr3550.author, ro.pr3550.coauthor, ro.pr3550.version   (adb shell getprop)
+
+Third-party work this project builds on is listed in NOTICE.md.

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App transitions at twice the speed by default. The window manager uses this value as
+         long as the "Transition animation scale" setting has not been touched; it can still be
+         changed in Developer options. The other two scales (window and animator) have no
+         configurable default value in Android 8.1. -->
+    <item name="config_appTransitionAnimationDurationScaleDefault" format="float" type="dimen">0.5</item>
+</resources>

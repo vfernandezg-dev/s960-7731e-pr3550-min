@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fixed Settings colors that assume a light background. They apply only in night mode.
+     The dark theme itself comes from the framework (see overlays/android/res/values-night/styles.xml);
+     this fixes what little Settings does not take from the theme. In parentheses, where it is used. -->
+<resources>
+    <!-- strip of suggestions and notices on the main screen, and search bar background -->
+    <color name="suggestion_condition_background">#ff262626</color>
+    <!-- notice card ("Do Not Disturb is on", "Airplane mode"...) -->
+    <color name="condition_card_background">#ff3a3a3a</color>
+    <!-- divider between suggestions -->
+    <color name="material_grey_300">#ff4a4a4a</color>
+    <!-- divider of the Wi-Fi network list -->
+    <color name="wifi_divider">#ff4a4a4a</color>
+    <!-- icons on a Wi-Fi network's details page (frequency, security) -->
+    <color name="wifi_details_icon_color">#b3ffffff</color>
+    <!-- tabs of the Spreadtrum app manager: background and text -->
+    <color name="colorwhite">#ff303030</color>
+    <color name="colorblack">#ffe0e0e0</color>
+    <!-- tints and disabled text that the code requests by name: medium gray, readable both on the
+         dark screens and on those that stay light (screen lock wizard) -->
+    <color name="fallback_tintColor">#ff8a8a8a</color>
+    <color name="importance_icon_tint">#ff8a8a8a</color>
+    <color name="disabled_text_color">#ff808080</color>
+</resources>
