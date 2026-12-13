@@ -94,6 +94,9 @@ reproduces them from the upstream file.
 
 - **2 GB of RAM treated as 1 GB.** The firmware sets `ro.config.low_ram=true`, inherited from
   the 1 GB tablets it was ported from. `MemTotal` on the device is 1,966,488 kB.
+- **The tablet holds exactly this firmware.** Both bootloader stages, the secure monitor, the
+  trusted OS, the modem, the DSP and the GNSS and connectivity firmware were read from the unit
+  and are byte-identical to the files in the `.pac`, as are `boot`, `recovery` and `vbmeta`.
 - **Mixed firmware.** `system` identifies as DEXP VA110 and `vendor` as DIGMA Optima 1028 3G.
   `recovery` carries a device tree for a different board variant than `boot`; it still boots.
 - **No `persist` partition.** The `.pac` defines 32 partitions and the tablet has 31. Android

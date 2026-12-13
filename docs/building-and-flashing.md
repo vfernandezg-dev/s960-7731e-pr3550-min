@@ -118,7 +118,7 @@ tools/flash.sh logo              # 5. writes the boot logo, then reads it back
 2. **Verify.** If the tablet's `system` and `vendor` match the stock images, the script records
    that, and step 4 only has to write the blocks that differ (a few MiB instead of 1.5 GB). If
    they do not match, stop: your tablet does not run the firmware this project was built against.
-3. **Dry run.** Prints the exact `spd_dump` command.
+3. **Dry run.** Prints the exact `spd_dump` command. With `DRY=1` no command reaches the tablet.
 4. **Write.** `spd_dump` asks you to type `yes` before each partition. Do not disconnect until it
    finishes. Before writing, the script reads 16 MiB as a link test and aborts if that fails;
    after writing, it reads back what it wrote and records the new state only if it matches.
@@ -164,6 +164,22 @@ Installing it with the vendor's Windows tool (ResearchDownload or UpgradeDownloa
 tried. Unlike `tools/flash.sh`, that tool rewrites the partition table, the bootloaders and every
 image, and erases all data. Leave its options at their defaults: the `.pac` asks it to preserve
 the calibration partitions. Keep your `backup/` folder regardless.
+
+Before trying it, check from Linux that the tablet already holds the same low-level firmware
+the `.pac` would write. Both commands only read:
+
+```sh
+tools/flash.sh compare       # second-stage bootloader, secure monitor, trusted OS, modem, DSP, GNSS
+tools/flash.sh compare spl   # first-stage loader, in a session of its own
+```
+
+On the test unit all twelve were byte-identical, as were `boot`, `recovery` and `vbmeta`. If any
+of them differs on yours, the tablet was not built from this firmware and the `.pac` should not
+be installed on it.
+
+On the test unit the partition table has no `persist` partition, which the `.pac` defines in the
+middle of the table. If the vendor tool repartitions, every partition after it moves; the `.pac`
+contains an image for each of them.
 
 ## 7. Checking the result
 

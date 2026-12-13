@@ -116,6 +116,8 @@ Tested on the device, stage by stage:
   fingerprint unchanged, no app crashes in the log.
 - Play Store reporting the device as Play Protect certified (checked at stages 2, 3b and 5 to 10).
 - Wi-Fi with Internet access, audio, both cameras detected.
+- A read-only comparison of the tablet's bootloader stages, modem, DSP and GNSS firmware with
+  the files in the `.pac` (`tools/flash.sh compare`): all identical.
 - A factory reset on stage 8: setup wizard in Spanish, `es-PE`, Lima time, night mode, Lawnchair
   as the default home with its permission already granted.
 

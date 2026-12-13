@@ -9,6 +9,7 @@
 #   tools/flash.sh verify <stage>       reads back all of system and vendor and compares them (read-only, ~8 min)
 #   tools/flash.sh logo                 writes the custom boot logo (assets/brand/logo.bmp)
 #   tools/flash.sh logo original        restores the factory logo (backup/logo.bin)
+#   tools/flash.sh compare [spl]        read-only: compares bootloader, modem and GNSS partitions with the .pac
 #   tools/flash.sh state                shows which stage is recorded as verified on the tablet
 #   tools/flash.sh reset                takes the tablet out of download mode if a session was left unfinished
 #
@@ -76,6 +77,9 @@ wr=(blk_size "${BLK:-0x3000}")
 
 # Enters download mode: over adb if the tablet is powered on and authorized, by hand otherwise.
 enter_download() {
+  # DRY=1 must never reach the tablet, whatever the command (verify and backup have no preview of
+  # their own: without this they would run for real).
+  if [ -n "${DRY:-}" ]; then echo "DRY: the tablet is not touched; this command does nothing else in a dry run."; exit 0; fi
   local try
   if timeout 15 adb wait-for-device 2>/dev/null; then
     echo ">> Rebooting the tablet into download mode over adb (adb reboot autodloader)."
@@ -340,6 +344,46 @@ logo)
     exit 1
   fi
   ;;
+compare)
+  # Read-only. Reads the partitions that a full .pac install rewrites but this script never
+  # touches (second-stage bootloader, secure monitor, trusted OS, modem, DSP, GNSS, fastboot
+  # logo) and compares each with the file the .pac would write there. If they all match, the
+  # vendor's Windows tool would put back what the tablet already holds in those partitions.
+  # "compare spl" does the same for the first-stage loader alone, in its own session: it lives
+  # in the eMMC boot area, not in a named partition, and this bootloader may refuse to read it.
+  # <partition>:<size to read>:<file in the .pac>   (from the <File> list of sp7731e_1h10.xml)
+  map=(uboot:1M:u-boot-sign.bin sml:1M:sml.bin trustos:6M:trustos.bin
+       w_modem:16M:SC9600_pike2_pubcp_PLD_base_nv_modem.dat w_deltanv:1M:pike2_pubcp_PLD_base_nv_deltanv.bin
+       w_gdsp:10M:PIKE2_DM_DSP.bin pm_sys:1M:pike2_cm4.bin gpsgl:1M:gnssmodem.bin gpsbd:1M:gnssbdmodem.bin
+       wcnmodem:10M:PM_pike2_cm4.bin fbootlogo:1M:s8631e_1g_fast.bmp)
+  [ "${2:-}" = spl ] && map=(splloader:4M:splloader.bin)
+  cmpdir="$rb/compare"; mkdir -p "$cmpdir"
+  reads=()
+  for m in "${map[@]}"; do
+    IFS=: read -r p sz f <<< "$m"
+    [ -s "$pac/$f" ] || { echo "Missing $pac/$f"; exit 1; }
+    rm -f "${cmpdir:?}/${p:?}.bin"
+    reads+=(read_part "$p" 0 "$sz" "$cmpdir/$p.bin")
+  done
+  if [ -n "${DRY:-}" ]; then
+    echo "DRY: the tablet is not touched. Command that would be run:"
+    printf '  spd_dump'; printf ' %s' "${pre[@]}" strict_read 1 "${rd[@]}" "${reads[@]}" reset; echo; exit 0
+  fi
+  enter_download
+  "$spd" "${pre[@]}" strict_read 1 "${rd[@]}" "${reads[@]}" reset || session_failed
+  rc=0
+  echo "== Comparison with the files in the .pac"
+  for m in "${map[@]}"; do
+    IFS=: read -r p sz f <<< "$m"
+    n=$(stat -c %s "$pac/$f")
+    if [ "$(stat -c %s "$cmpdir/$p.bin" 2>/dev/null || echo 0)" -lt "$n" ]; then echo "   $p: NOT READ"; rc=1
+    elif cmp -s -n "$n" "$pac/$f" "$cmpdir/$p.bin"; then echo "   $p: identical to $f ($n bytes)"
+    else echo "   $p: DIFFERS from $f"; rc=1
+    fi
+  done
+  echo "The tablet reboots into Android on its own."
+  exit $rc
+  ;;
 state)
   echo "system=$(state_id system) vendor=$(state_id vendor) logo=$(l=$(state_id logo); [ "$l" = unknown ] && echo "factory (untouched)" || echo "$l")"
   ;;
@@ -348,5 +392,5 @@ reset)
   "$spd" --wait 20 reset
   ;;
 *)
-  sed -n '2,21p' "$0"; exit 1 ;;
+  sed -n '2,22p' "$0"; exit 1 ;;
 esac
