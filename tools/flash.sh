@@ -56,10 +56,10 @@ declare -A psize=([system]=1350M [vendor]=200M)   # size of each partition
 [ -x "$spd" ] || { echo "Missing $spd (build it with make in third_party/spreadtrum_flash)"; exit 1; }
 if [ "$(id -u)" != 0 ] && ! grep -qs 'idVendor}=="1782"' /etc/udev/rules.d/*.rules 2>/dev/null; then
   cat <<'EOF'
-There is no udev rule for download mode (USB 1782:4d00). Create it once with:
+There is no udev rule for download mode (USB 1782:4d00). Install it once with:
 
-  echo 'SUBSYSTEMS=="usb", ATTRS{idVendor}=="1782", ATTRS{idProduct}=="4d00", MODE="0666", TAG+="uaccess"' | sudo tee /etc/udev/rules.d/80-spd.rules
-  sudo udevadm control --reload-rules
+  sudo cp tools/80-spreadtrum.rules /etc/udev/rules.d/
+  sudo udevadm control --reload
 
 and run this script again.
 EOF
